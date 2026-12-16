@@ -5,6 +5,7 @@ import {
   MonthData, VibeGroup, vibeLabels, VIBES,
 } from '@/data/readingData';
 import { useReadingData } from '@/contexts/ReadingDataContext';
+import { useLatestRiverPosition } from '@/hooks/use-latest-river-position';
 import MonthTooltip from './MonthTooltip';
 
 import DeltaInsights from './DeltaInsights';
@@ -60,6 +61,7 @@ const RiverOfReading = () => {
   const navigate = useNavigate();
 
   const { data: rawReadingData, riverColors, session, loading } = useReadingData();
+  const scrollRef = useLatestRiverPosition(loading);
 
   const readingData = useMemo(() => {
     if (formatFilter === 'all') return rawReadingData;
@@ -232,7 +234,7 @@ const RiverOfReading = () => {
   /* ── D3 rendering ──────────────────────────────────────── */
 
   useEffect(() => {
-    if (!svgRef.current || !containerRef.current) return;
+    if (loading || !svgRef.current || !containerRef.current) return;
 
     const currentColors: Record<VibeGroup, string> = {} as any;
     const rippleColors: Record<VibeGroup, string> = {} as any;
@@ -789,7 +791,7 @@ const RiverOfReading = () => {
         });
     });
 
-  }, [series, smoothedCounts, avgVibeRating, years, riverColors, activeVibes, navigate, readingData]);
+  }, [series, smoothedCounts, avgVibeRating, years, riverColors, activeVibes, navigate, readingData, loading]);
 
   // Dismiss on tap outside
   useEffect(() => {
@@ -851,7 +853,7 @@ const RiverOfReading = () => {
           ))}
         </div>
 
-        <div className="w-full max-w-[1800px] overflow-x-auto px-4" style={{ WebkitOverflowScrolling: 'touch' }}>
+        <div ref={scrollRef} data-testid="river-timeline" className="w-full max-w-[1800px] overflow-x-auto px-4" style={{ WebkitOverflowScrolling: 'touch' }}>
           <div ref={containerRef} className="relative" style={{ minWidth: 1200 }}>
             <svg ref={svgRef} className="w-full h-auto" preserveAspectRatio="xMidYMid meet" />
           </div>
