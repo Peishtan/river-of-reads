@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { filterBooks, parseIntParam, LibraryFilters } from '@/lib/libraryFilters';
+import { parseQuery } from '@/lib/librarySearch';
 import type { VibeGroup } from '@/data/readingData';
 
 const book = (title: string, year: number, month: number, rating: number, format = 'Fiction', vibes: VibeGroup[] = ['escapist']) =>
@@ -11,7 +12,7 @@ const books = [
   book('New Memoir', 2026, 2, 5, 'Memoir', ['life']),
   book('Old Favourite', 2025, 9, 5),
 ];
-const none: LibraryFilters = { search: '', vibe: 'all', format: 'all', year: null, month: null, minRating: null };
+const none: LibraryFilters = { query: null, vibe: 'all', format: 'all', year: null, month: null, minRating: null };
 const titles = (f: Partial<LibraryFilters>) => filterBooks(books, { ...none, ...f }).map(b => b.title);
 
 describe('filterBooks', () => {
@@ -21,7 +22,7 @@ describe('filterBooks', () => {
   it('treats the rating as a minimum', () =>
     expect(titles({ year: 2026, minRating: 4 })).toHaveLength(3));
   it('combines every filter at once', () =>
-    expect(titles({ year: 2026, month: 2, minRating: 5, format: 'nonfiction', vibe: 'life', search: ' MEMOIR ' })).toEqual(['New Memoir']));
+    expect(titles({ year: 2026, month: 2, minRating: 5, format: 'nonfiction', vibe: 'life', query: parseQuery(' MEMOIR ', [2026]) })).toEqual(['New Memoir']));
   it('ignores a month without a year', () => expect(titles({ month: 2 })).toHaveLength(4));
 });
 

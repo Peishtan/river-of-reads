@@ -1,9 +1,10 @@
 import type { VibeGroup } from '@/data/readingData';
+import { matchesQuery, ParsedQuery } from '@/lib/librarySearch';
 
 export type FormatFilter = 'all' | 'fiction' | 'nonfiction';
 
 export interface LibraryFilters {
-  search: string;
+  query: ParsedQuery | null;
   vibe: string;
   format: FormatFilter;
   year: number | null;
@@ -18,6 +19,8 @@ interface FilterableBook {
   vibes: VibeGroup[];
   rating: number;
   format?: string;
+  summary?: string;
+  rawTags?: string[];
   year: number;
   month: number;
 }
@@ -31,14 +34,13 @@ const matchesFormat = (format: string | undefined, filter: FormatFilter) => {
 
 /** Keeps the books that match every active filter. */
 export function filterBooks<T extends FilterableBook>(books: T[], filters: LibraryFilters): T[] {
-  const q = filters.search.trim().toLowerCase();
   return books.filter(b =>
     (filters.year === null || b.year === filters.year) &&
     (filters.year === null || filters.month === null || b.month === filters.month) &&
     (filters.minRating === null || b.rating >= filters.minRating) &&
     (filters.vibe === 'all' || b.vibes.includes(filters.vibe as VibeGroup)) &&
     matchesFormat(b.format, filters.format) &&
-    (!q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q))
+    (filters.query === null || matchesQuery(b, filters.query))
   );
 }
 
