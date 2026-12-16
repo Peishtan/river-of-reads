@@ -8,7 +8,7 @@ import ShareDialog from '@/components/tieup/ShareDialog';
 import { useReadingData } from '@/contexts/ReadingDataContext';
 import { useTieUpPicks } from '@/hooks/use-tie-up-picks';
 import { parseIntParam } from '@/lib/libraryFilters';
-import { BookKind, computeTieUp, MONTH_NAMES, tieUpSeason, TieUpBook } from '@/lib/tieUp';
+import { BookKind, computeTieUp, MONTH_NAMES, tieUpSeason, tieUpYears, TieUpBook } from '@/lib/tieUp';
 
 /** The reader whose books visitors see; the same id is in the database's public read policies */
 const DEMO_OWNER = '929036ef-bf68-47c3-8a96-0ed8381a6104';
@@ -21,7 +21,8 @@ const TieUp = () => {
   const params = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [now] = useState(() => new Date());
-  const year = parseIntParam(params.year ?? null, 1000, 9999) ?? tieUpSeason(now) ?? now.getFullYear() - 1;
+  const years = useMemo(() => (isCustomData ? tieUpYears(data, now) : []), [data, isCustomData, now]);
+  const year = parseIntParam(params.year ?? null, 1000, 9999) ?? years[0] ?? tieUpSeason(now) ?? now.getFullYear() - 1;
   const isDemo = !session || session.user.id === DEMO_OWNER;
 
   const tieUp = useMemo(() => (isCustomData ? computeTieUp(data, year, now) : null), [data, isCustomData, year, now]);
@@ -65,7 +66,7 @@ const TieUp = () => {
   indexRef.current = index;
   useLayoutEffect(() => {
     if (scale) trackRef.current?.scrollTo({ left: indexRef.current * step, behavior: 'instant' });
-  }, [scale, step]);
+  }, [scale, step, year]);
 
   const show = useCallback((i: number) => {
     const next = new URLSearchParams(searchParams);
@@ -136,10 +137,22 @@ const TieUp = () => {
         <Link to="/" className={`${barButton} text-muted-foreground hover:text-foreground`}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />River
         </Link>
+        {years.some(y => y !== year) && (
+          <select
+            aria-label="Year"
+            value={year}
+            onChange={e => navigate(`/tie-up/${e.target.value}`)}
+            className="h-11 rounded-full bg-transparent px-2 text-base font-semibold text-foreground"
+          >
+            {[...new Set([year, ...years])].sort((a, b) => b - a).map(y => (
+              <option key={y} value={y} className="bg-background">{y}</option>
+            ))}
+          </select>
+        )}
         <div className="flex items-center">
           {canSave && current.id === 'books-of-the-year' && (
-            <button type="button" onClick={() => setChoosing(true)} className={`${barButton} text-muted-foreground hover:text-foreground`}>
-              <Pencil className="h-4 w-4" aria-hidden="true" />Choose books
+            <button type="button" aria-label="Choose books" onClick={() => setChoosing(true)} className={`${barButton} text-muted-foreground hover:text-foreground`}>
+              <Pencil className="h-4 w-4" aria-hidden="true" /><span className="sm:hidden">Edit</span><span className="hidden sm:inline">Choose books</span>
             </button>
           )}
           <button type="button" onClick={() => setSharing(true)} className={`${barButton} font-semibold text-foreground hover:bg-white/10`}>
@@ -157,7 +170,7 @@ const TieUp = () => {
           const active = i === index;
           return (
             <section
-              key={id}
+              key={`${year}-${id}`}
               aria-label={`${name}, card ${i + 1} of ${cards.length}`}
               aria-hidden={!active}
               onClick={active ? undefined : () => go(i)}

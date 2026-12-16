@@ -19,7 +19,7 @@ const TopBar = () => {
       <nav className="w-full border-b border-border/40 bg-background/80 backdrop-blur-sm sticky top-0 z-50">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-5 py-3 max-w-[1800px] mx-auto gap-1 sm:gap-0">
           {/* Left: nav links */}
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-2 sm:gap-5">
             <a
               href="/"
               className={`text-xs tracking-[0.2em] uppercase transition-colors ${
@@ -36,6 +36,13 @@ const TopBar = () => {
               }`}
             >
               Basin
+            </a>
+            <span className="text-border/60 text-xs">·</span>
+            <a
+              href="/tie-up"
+              className="text-xs tracking-[0.2em] uppercase text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Dock
             </a>
             {session && (
               <>

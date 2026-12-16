@@ -34,6 +34,17 @@ export function tieUpSeason(now: Date): number | null {
   return null;
 }
 
+/** Years with enough books for a Tie-Up, latest first. The current year only counts from December. */
+export function tieUpYears(data: MonthData[], now: Date): number[] {
+  const counts = new Map<number, number>();
+  data.forEach(m => counts.set(m.year, (counts.get(m.year) ?? 0) + m.books.length));
+  const latest = tieUpSeason(now) ?? now.getFullYear() - 1;
+  return [...counts]
+    .filter(([year, count]) => year <= latest && count >= MIN_BOOKS_TO_COMPARE)
+    .map(([year]) => year)
+    .sort((a, b) => b - a);
+}
+
 /** Percent of books that are fiction, among those with a known format. */
 function fictionShare(books: TieUpBook[]) {
   const kinds = books.map(bookKind).filter(Boolean);
