@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeTieUp, tieUpSeason, shortTitle, bookKind } from '@/lib/tieUp';
+import { computeTieUp, tieUpSeason, tieUpYears, shortTitle, bookKind } from '@/lib/tieUp';
 import type { Book, MonthData, VibeGroup } from '@/data/readingData';
 
 const NOW = new Date(2026, 11, 16);
@@ -66,6 +66,12 @@ describe('computeTieUp', () => {
 });
 
 describe('helpers', () => {
+  it('lists years with enough books, and the current one only from December', () => {
+    const data = [month(2023, 0, 4), month(2024, 0, 6), month(2025, 0, 3), month(2025, 4, 3), month(2026, 0, 9)];
+    expect(tieUpYears(data, NOW)).toEqual([2026, 2025, 2024]);
+    expect(tieUpYears(data, new Date(2026, 10, 30))).toEqual([2025, 2024]);
+    expect(tieUpYears(data, new Date(2027, 1, 5))).toEqual([2026, 2025, 2024]);
+  });
   it('only has a season in December and January', () => {
     expect(tieUpSeason(new Date(2026, 11, 1))).toBe(2026);
     expect(tieUpSeason(new Date(2027, 0, 31))).toBe(2026);
