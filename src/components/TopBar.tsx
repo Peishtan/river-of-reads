@@ -11,6 +11,9 @@ const TopBar = () => {
   const isBasin = location.pathname === '/library';
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
+  // The Tie-Up fills the screen and has its own way out
+  if (location.pathname.startsWith('/tie-up')) return null;
+
   return (
     <>
       <nav className="w-full border-b border-border/40 bg-background/80 backdrop-blur-sm sticky top-0 z-50">

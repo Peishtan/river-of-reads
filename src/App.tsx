@@ -9,6 +9,7 @@ import Index from "./pages/Index.tsx";
 import Upload from "./pages/Upload.tsx";
 import Auth from "./pages/Auth.tsx";
 import Library from "./pages/Library.tsx";
+import TieUp from "./pages/TieUp.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -34,6 +35,8 @@ const AppRoutes = () => (
       <Route path="/auth" element={<AuthRoute><Auth /></AuthRoute>} />
       <Route path="/" element={<Index />} />
       <Route path="/library" element={<Library />} />
+      <Route path="/tie-up" element={<TieUp />} />
+      <Route path="/tie-up/:year" element={<TieUp />} />
       <Route path="/upload" element={<ProtectedRoute><Upload /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
