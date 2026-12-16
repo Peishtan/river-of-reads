@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import StarRating from '@/components/StarRating';
 import { parseBookDate } from '@/lib/bookDate';
+import { goodreadsUrl } from '@/lib/goodreads';
 import { Book, VibeGroup, vibeLabels, vibeHSL, VIBES, TAG_TO_VIBE } from '@/data/readingData';
 import { ExternalLink, Pencil, Check, X } from 'lucide-react';
 import { useReadingData } from '@/contexts/ReadingDataContext';
@@ -287,7 +288,7 @@ const BookDetailSheet = ({ book, open, onOpenChange, onBookUpdated }: BookDetail
 
           {/* Goodreads link */}
           <a
-            href={`https://www.goodreads.com/search?q=${encodeURIComponent(`${book.title} ${book.author}`.trim())}`}
+            href={goodreadsUrl(book)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 text-xs text-primary/70 hover:text-primary transition-colors underline underline-offset-4"

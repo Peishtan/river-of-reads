@@ -14,6 +14,8 @@ interface ReadingDataContextType {
   setRiverColor: (vibe: VibeGroup, color: string) => void;
   session: Session | null;
   loading: boolean;
+  /** False until the first attempt to fetch books has finished */
+  booksLoaded: boolean;
   signOut: () => Promise<void>;
   refreshData: () => void;
 }
@@ -26,6 +28,7 @@ const ReadingDataContext = createContext<ReadingDataContextType>({
   setRiverColor: () => {},
   session: null,
   loading: true,
+  booksLoaded: false,
   signOut: async () => {},
   refreshData: () => {},
 });
@@ -38,6 +41,7 @@ export const ReadingDataProvider = ({ children }: { children: ReactNode }) => {
   const [riverColors, setRiverColors] = useState<RiverColors>({ ...defaultVibeHSL });
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [booksLoaded, setBooksLoaded] = useState(false);
 
   // Auth listener
   useEffect(() => {
@@ -127,6 +131,8 @@ export const ReadingDataProvider = ({ children }: { children: ReactNode }) => {
       console.warn('Could not load books:', err);
       setDataRaw(dummyData);
       setIsCustomData(false);
+    } finally {
+      setBooksLoaded(true);
     }
   }, [session]);
 
@@ -203,7 +209,7 @@ export const ReadingDataProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   return (
-    <ReadingDataContext.Provider value={{ data, setData, isCustomData, riverColors, setRiverColor, session, loading, signOut, refreshData: loadBooks }}>
+    <ReadingDataContext.Provider value={{ data, setData, isCustomData, riverColors, setRiverColor, session, loading, booksLoaded, signOut, refreshData: loadBooks }}>
       {children}
     </ReadingDataContext.Provider>
   );

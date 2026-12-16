@@ -1,5 +1,21 @@
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Source+Sans+3:wght@300;400;600;700&display=swap');
 
+/* Playfair Display's digits with lining figures, because html2canvas ignores font-variant-numeric */
+@font-face {
+  font-family: 'Tie Up Numerals';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/tie-up-numerals-700.woff2') format('woff2');
+  unicode-range: U+25, U+30-39;
+}
+@font-face {
+  font-family: 'Tie Up Numerals';
+  font-weight: 900;
+  font-display: swap;
+  src: url('/fonts/tie-up-numerals-900.woff2') format('woff2');
+  unicode-range: U+25, U+30-39;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

@@ -33,19 +33,20 @@ const Library = () => {
   const { data, isCustomData, session, loading } = useReadingData();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
-  const [vibeFilter, setVibeFilter] = useState<string>('all');
   const [formatFilter, setFormatFilter] = useState<FormatFilter>('all');
   const [sortKey, setSortKey] = useState<SortKey>('date-desc');
   const [selectedBook, setSelectedBook] = useState<FlatBook | null>(null);
   const [focusIndex, setFocusIndex] = useState(-1);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Year, month and rating live in the URL, so river click-throughs, the back button and shared links all work
+  // Year, month, rating and stream live in the URL, so river click-throughs, the back button and shared links all work
   const year = parseIntParam(searchParams.get('year'), 1000, 9999);
   const month = year === null ? null : parseIntParam(searchParams.get('month'), 0, 11);
   const minRating = parseIntParam(searchParams.get('rating'), 1, 5);
+  const stream = searchParams.get('stream');
+  const vibeFilter = VIBES.find(v => v === stream) ?? 'all';
 
-  const setParam = (key: 'year' | 'rating', value: string) => {
+  const setParam = (key: 'year' | 'rating' | 'stream', value: string) => {
     const next = new URLSearchParams(searchParams);
     if (value === 'all') next.delete(key);
     else next.set(key, value);
@@ -55,7 +56,6 @@ const Library = () => {
 
   const clearFilters = () => {
     setSearch('');
-    setVibeFilter('all');
     setFormatFilter('all');
     setSearchParams({}, { replace: true });
   };
@@ -263,7 +263,7 @@ const Library = () => {
                   ))}
                 </SelectContent>
               </Select>
-              <Select value={vibeFilter} onValueChange={setVibeFilter}>
+              <Select value={vibeFilter} onValueChange={v => setParam('stream', v)}>
                 <SelectTrigger aria-label="Stream" className="w-full bg-card border-border">
                   <SelectValue placeholder="All streams" />
                 </SelectTrigger>
