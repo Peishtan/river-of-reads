@@ -151,8 +151,8 @@ const TieUp = () => {
         )}
         <div className="flex items-center">
           {canSave && current.id === 'books-of-the-year' && (
-            <button type="button" onClick={() => setChoosing(true)} className={`${barButton} text-muted-foreground hover:text-foreground`}>
-              <Pencil className="h-4 w-4" aria-hidden="true" />Choose books
+            <button type="button" aria-label="Choose books" onClick={() => setChoosing(true)} className={`${barButton} text-muted-foreground hover:text-foreground`}>
+              <Pencil className="h-4 w-4" aria-hidden="true" /><span className="sm:hidden">Edit</span><span className="hidden sm:inline">Choose books</span>
             </button>
           )}
           <button type="button" onClick={() => setSharing(true)} className={`${barButton} font-semibold text-foreground hover:bg-white/10`}>
