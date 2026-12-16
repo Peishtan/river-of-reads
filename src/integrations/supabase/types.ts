@@ -27,6 +27,7 @@ export type Database = {
           user_id: string | null
           vibes: string[]
         }
+        ComputedFields: never
         Insert: {
           author?: string | null
           created_at?: string
@@ -63,6 +64,7 @@ export type Database = {
           status: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           book_title?: string | null
           created_at?: string
@@ -92,6 +94,7 @@ export type Database = {
           user_id: string | null
           vibe_key: string
         }
+        ComputedFields: never
         Insert: {
           color_hsl: string
           created_at?: string
@@ -118,6 +121,7 @@ export type Database = {
           user_id: string
           vibe_key: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -146,6 +150,7 @@ export type Database = {
           title: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           author?: string | null
           created_at?: string

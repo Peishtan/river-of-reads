@@ -8,6 +8,13 @@
       "when": 1796062864464,
       "tag": "0000_tighten_feedback_insert",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797447636025,
+      "tag": "0001_scope_public_reading_demo",
+      "breakpoints": true
     }
   ]
 }
