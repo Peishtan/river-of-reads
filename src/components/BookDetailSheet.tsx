@@ -3,6 +3,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import StarRating from '@/components/StarRating';
+import { parseBookDate } from '@/lib/bookDate';
 import { Book, VibeGroup, vibeLabels, vibeHSL, VIBES, TAG_TO_VIBE } from '@/data/readingData';
 import { ExternalLink, Pencil, Check, X } from 'lucide-react';
 import { useReadingData } from '@/contexts/ReadingDataContext';
@@ -115,7 +116,7 @@ const BookDetailSheet = ({ book, open, onOpenChange, onBookUpdated }: BookDetail
                 <p className="text-xs text-muted-foreground/70 uppercase tracking-widest mb-1.5">Date Read</p>
                 <p className="text-sm text-foreground">
                   {(() => {
-                    const d = new Date(book.dateRead);
+                    const d = parseBookDate(book.dateRead);
                     return `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
                   })()}
                 </p>
