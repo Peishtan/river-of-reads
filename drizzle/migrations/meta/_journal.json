@@ -15,6 +15,13 @@
       "when": 1797447636025,
       "tag": "0001_scope_public_reading_demo",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797451622274,
+      "tag": "0002_create_tie_up_picks",
+      "breakpoints": true
     }
   ]
 }
