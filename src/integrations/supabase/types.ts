@@ -138,45 +138,6 @@ export type Database = {
         }
         Relationships: []
       }
-      tie_up_picks: {
-        Row: {
-          book_id: string
-          created_at: string
-          id: string
-          kind: string
-          note: string | null
-          user_id: string
-          year: number
-        }
-        ComputedFields: never
-        Insert: {
-          book_id: string
-          created_at?: string
-          id?: string
-          kind: string
-          note?: string | null
-          user_id: string
-          year: number
-        }
-        Update: {
-          book_id?: string
-          created_at?: string
-          id?: string
-          kind?: string
-          note?: string | null
-          user_id?: string
-          year?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "tie_up_picks_book_id_fkey"
-            columns: ["book_id"]
-            isOneToOne: false
-            referencedRelation: "books"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       tributaries: {
         Row: {
           author: string | null
