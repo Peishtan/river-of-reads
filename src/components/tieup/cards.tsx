@@ -6,7 +6,6 @@
 import { CSSProperties, KeyboardEvent, PointerEvent, ReactNode, useRef, useState } from 'react';
 import { VibeGroup, vibeLabels } from '@/data/readingData';
 import { archetypeIcons } from '@/lib/archetypes';
-import { goodreadsUrl } from '@/lib/goodreads';
 import { BookKind, MONTH_NAMES, shortTitle, STREAMS, TieUp, TieUpBook } from '@/lib/tieUp';
 import { band, Point, riverBands, windingPoint, windingStretch } from '@/lib/tieUpShapes';
 
@@ -409,17 +408,11 @@ const BooksOfTheYear = (card: CardProps) => {
               <div style={{ fontSize: 21, lineHeight: '28px', fontWeight: 600 }}>{kind === 'fiction' ? 'Fiction' : 'True story'}</div>
               <h3 style={{ fontFamily: SERIF, fontWeight: 900, fontSize: titleSize, lineHeight: 1.08, margin: '4px 0 10px' }}>{title}</h3>
               <p style={{ margin: 0, fontSize: 21, lineHeight: 1.32 }}>{line}</p>
-              {card.interactive && (
-                <a
-                  href={goodreadsUrl(book)} target="_blank" rel="noopener noreferrer" tabIndex={card.active ? 0 : -1}
-                  aria-label={`See ${book.title} on Goodreads`}
-                  style={{ display: 'inline-block', padding: '12px 16px 12px 0', fontSize: 21, lineHeight: '28px', fontWeight: 700, color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 4 }}
-                >See on Goodreads ↗</a>
-              )}
             </div>
           </div>
         );
       })}
+      {card.interactive && <p style={at(40, 846, 380, { fontSize: 21, color: '#4a3a08' })}>Tap a cover for more.</p>}
     </Frame>
   );
 };

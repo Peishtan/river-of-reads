@@ -42,7 +42,7 @@ const TopBar = () => {
               href="/tie-up"
               className="text-xs tracking-[0.2em] uppercase text-muted-foreground hover:text-foreground transition-colors"
             >
-              Years
+              Dock
             </a>
             {session && (
               <>
