@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useReadingData } from '@/contexts/ReadingDataContext';
 import { VibeGroup, vibeLabels, vibeHSL, VIBES } from '@/data/readingData';
 import { FormatFilter, filterBooks, parseIntParam } from '@/lib/libraryFilters';
+import { parseQuery, describeQuery, matchingSentence } from '@/lib/librarySearch';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import StarRating from '@/components/StarRating';
@@ -19,6 +20,7 @@ interface FlatBook {
   format?: string;
   summary?: string;
   bookId?: string;
+  rawTags?: string[];
   year: number;
   month: number;
 }
@@ -72,9 +74,13 @@ const Library = () => {
     return books;
   }, [data]);
 
+  const libraryYears = useMemo(() => [...new Set(allBooks.map(b => b.year))], [allBooks]);
+  const query = useMemo(() => parseQuery(search, libraryYears), [search, libraryYears]);
+  const understood = describeQuery(query);
+
   const filtered = useMemo(() => {
     const result = filterBooks(allBooks, {
-      search, vibe: vibeFilter, format: formatFilter, year, month, minRating,
+      query, vibe: vibeFilter, format: formatFilter, year, month, minRating,
     });
 
     result.sort((a, b) => {
@@ -91,7 +97,7 @@ const Library = () => {
     });
 
     return result;
-  }, [allBooks, search, vibeFilter, formatFilter, year, month, minRating, sortKey]);
+  }, [allBooks, query, vibeFilter, formatFilter, year, month, minRating, sortKey]);
 
   // Flat list for keyboard nav
   const flatFiltered = filtered;
@@ -118,10 +124,10 @@ const Library = () => {
   }, [allBooks]);
 
   const years = useMemo(() => {
-    const set = new Set(allBooks.map(b => b.year));
+    const set = new Set(libraryYears);
     if (year !== null) set.add(year);
     return [...set].sort((a, b) => b - a);
-  }, [allBooks, year]);
+  }, [libraryYears, year]);
 
   // Keyboard navigation
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
@@ -223,12 +229,16 @@ const Library = () => {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
               <Input
-                placeholder="Search by title or author…"
+                placeholder="Search, or try “5-star memoirs about water”"
+                aria-label="Search titles, authors, tags and summaries"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 className="pl-9 bg-card border-border text-foreground placeholder:text-muted-foreground/50"
               />
             </div>
+            {understood && (
+              <p className="text-xs text-muted-foreground -mt-1">Searching: {understood}</p>
+            )}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               <Select value={year === null ? 'all' : String(year)} onValueChange={v => setParam('year', v)}>
                 <SelectTrigger aria-label="Year" className="w-full bg-card border-border">
@@ -336,6 +346,7 @@ const Library = () => {
                           <BookRow
                             key={`${b.title}-${i}`}
                             book={b}
+                            match={matchingSentence(b, query)}
                             focused={idx === focusIndex}
                             dataIndex={idx}
                             onClick={() => setSelectedBook(b)}
@@ -352,6 +363,7 @@ const Library = () => {
                   <BookRow
                     key={`${b.title}-${i}`}
                     book={b}
+                    match={matchingSentence(b, query)}
                     focused={i === focusIndex}
                     dataIndex={i}
                     onClick={() => setSelectedBook(b)}
@@ -372,7 +384,7 @@ const Library = () => {
   );
 };
 
-const BookRow = ({ book, onClick, focused, dataIndex }: { book: FlatBook; onClick: () => void; focused: boolean; dataIndex: number }) => (
+const BookRow = ({ book, match, onClick, focused, dataIndex }: { book: FlatBook; match: string | null; onClick: () => void; focused: boolean; dataIndex: number }) => (
   <button
     onClick={onClick}
     data-index={dataIndex}
@@ -392,6 +404,9 @@ const BookRow = ({ book, onClick, focused, dataIndex }: { book: FlatBook; onClic
       </span>
       {book.author && (
         <span className="text-xs text-muted-foreground/60 truncate block">{book.author}</span>
+      )}
+      {match && (
+        <span className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{match}</span>
       )}
     </div>
 
