@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { MonthData, VibeGroup, readingData as dummyData, defaultVibeHSL, setVibeHSL, VIBES, TAG_TO_VIBE } from '@/data/readingData';
 import { supabase } from '@/integrations/supabase/client';
+import { parseBookDate } from '@/lib/bookDate';
 import { Session } from '@supabase/supabase-js';
 
 interface RiverColors extends Record<VibeGroup, string> {}
@@ -78,7 +79,7 @@ export const ReadingDataProvider = ({ children }: { children: ReactNode }) => {
         const monthMap = new Map<string, MonthData['books']>();
         books.forEach(b => {
           if (!b.date_read) return;
-          const d = new Date(b.date_read);
+          const d = parseBookDate(b.date_read);
           const key = `${d.getFullYear()}-${d.getMonth()}`;
           if (!monthMap.has(key)) monthMap.set(key, []);
           monthMap.get(key)!.push({

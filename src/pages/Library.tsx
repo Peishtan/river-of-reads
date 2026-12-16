@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useReadingData } from '@/contexts/ReadingDataContext';
 import { VibeGroup, vibeLabels, vibeHSL, VIBES } from '@/data/readingData';
+import { FormatFilter, filterBooks, parseIntParam } from '@/lib/libraryFilters';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import StarRating from '@/components/StarRating';
@@ -25,11 +26,10 @@ interface FlatBook {
 const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 type SortKey = 'date-desc' | 'date-asc' | 'rating-desc' | 'rating-asc' | 'title-asc';
-type FormatFilter = 'all' | 'fiction' | 'nonfiction';
 
 const Library = () => {
   const { data, isCustomData, session, loading } = useReadingData();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [vibeFilter, setVibeFilter] = useState<string>('all');
   const [formatFilter, setFormatFilter] = useState<FormatFilter>('all');
@@ -38,9 +38,25 @@ const Library = () => {
   const [focusIndex, setFocusIndex] = useState(-1);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Read year/month filter from URL params (from river click-through)
-  const yearParam = searchParams.get('year');
-  const monthParam = searchParams.get('month');
+  // Year, month and rating live in the URL, so river click-throughs, the back button and shared links all work
+  const year = parseIntParam(searchParams.get('year'), 1000, 9999);
+  const month = year === null ? null : parseIntParam(searchParams.get('month'), 0, 11);
+  const minRating = parseIntParam(searchParams.get('rating'), 1, 5);
+
+  const setParam = (key: 'year' | 'rating', value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value === 'all') next.delete(key);
+    else next.set(key, value);
+    if (key === 'year') next.delete('month');
+    setSearchParams(next, { replace: true });
+  };
+
+  const clearFilters = () => {
+    setSearch('');
+    setVibeFilter('all');
+    setFormatFilter('all');
+    setSearchParams({}, { replace: true });
+  };
 
   const allBooks = useMemo<FlatBook[]>(() => {
     const books: FlatBook[] = [];
@@ -56,45 +72,12 @@ const Library = () => {
     return books;
   }, [data]);
 
-  // Apply URL-based year/month filter
-  const baseFiltered = useMemo(() => {
-    let result = allBooks;
-    if (yearParam) {
-      const y = parseInt(yearParam);
-      if (monthParam !== null) {
-        const m = parseInt(monthParam);
-        result = result.filter(b => b.year === y && b.month === m);
-      } else {
-        result = result.filter(b => b.year === y);
-      }
-    }
-    return result;
-  }, [allBooks, yearParam, monthParam]);
-
   const filtered = useMemo(() => {
-    let result = baseFiltered;
+    const result = filterBooks(allBooks, {
+      search, vibe: vibeFilter, format: formatFilter, year, month, minRating,
+    });
 
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      result = result.filter(b =>
-        b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q)
-      );
-    }
-
-    if (vibeFilter !== 'all') {
-      result = result.filter(b => b.vibes.includes(vibeFilter as VibeGroup));
-    }
-
-    if (formatFilter !== 'all') {
-      result = result.filter(b => {
-        const fmt = (b.format || '').toLowerCase().trim();
-        if (formatFilter === 'fiction') return fmt === 'fiction';
-        if (formatFilter === 'nonfiction') return fmt === 'non-fiction' || fmt === 'nonfiction' || fmt === 'memoir';
-        return true;
-      });
-    }
-
-    result = [...result].sort((a, b) => {
+    result.sort((a, b) => {
       const dateA = a.dateRead ? new Date(a.dateRead).getTime() : (a.year * 12 + a.month);
       const dateB = b.dateRead ? new Date(b.dateRead).getTime() : (b.year * 12 + b.month);
       switch (sortKey) {
@@ -108,7 +91,7 @@ const Library = () => {
     });
 
     return result;
-  }, [baseFiltered, search, vibeFilter, formatFilter, sortKey]);
+  }, [allBooks, search, vibeFilter, formatFilter, year, month, minRating, sortKey]);
 
   // Flat list for keyboard nav
   const flatFiltered = filtered;
@@ -134,9 +117,18 @@ const Library = () => {
     return VIBES.filter(v => set.has(v));
   }, [allBooks]);
 
+  const years = useMemo(() => {
+    const set = new Set(allBooks.map(b => b.year));
+    if (year !== null) set.add(year);
+    return [...set].sort((a, b) => b - a);
+  }, [allBooks, year]);
+
   // Keyboard navigation
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (selectedBook) return; // don't nav when sheet is open
+    const target = e.target as HTMLElement;
+    if (target.closest?.('[role="combobox"], [role="listbox"]')) return; // dropdowns handle their own keys
+    if ((e.key === 'j' || e.key === 'k') && target.closest?.('input, textarea')) return; // let people type j and k
     if (e.key === 'ArrowDown' || e.key === 'j') {
       e.preventDefault();
       setFocusIndex(prev => Math.min(prev + 1, flatFiltered.length - 1));
@@ -164,9 +156,9 @@ const Library = () => {
   }, [focusIndex]);
 
   // Reset focus when filters change
-  useEffect(() => { setFocusIndex(-1); }, [search, vibeFilter, formatFilter, sortKey]);
+  useEffect(() => { setFocusIndex(-1); }, [search, vibeFilter, formatFilter, year, month, minRating, sortKey]);
 
-  const isFilteredByDate = yearParam !== null;
+  const hasFilters = search.trim() !== '' || vibeFilter !== 'all' || formatFilter !== 'all' || year !== null || minRating !== null;
 
   if (loading) {
     return (
@@ -187,16 +179,11 @@ const Library = () => {
           The Basin
         </h1>
         <p className="text-sm text-muted-foreground">
-          {isFilteredByDate
-            ? `${monthParam !== null ? monthNames[parseInt(monthParam)] + ' ' : ''}${yearParam} · ${filtered.length} books`
+          {year !== null
+            ? `${month !== null ? monthNames[month] + ' ' : ''}${year} · ${filtered.length} ${filtered.length === 1 ? 'book' : 'books'}`
             : `${allBooks.length} books · Where the river settles`
           }
         </p>
-        {isFilteredByDate && (
-          <a href="/library" className="text-xs text-primary underline underline-offset-4 hover:text-primary/80 transition-colors mt-1 inline-block">
-            View all books →
-          </a>
-        )}
       </header>
 
       {showEmptyState ? (
@@ -232,8 +219,8 @@ const Library = () => {
       ) : (
         <>
           {/* Filters bar */}
-          <div className="w-full max-w-4xl flex flex-col sm:flex-row gap-3 mb-6">
-            <div className="relative flex-1">
+          <div className="w-full max-w-4xl flex flex-col gap-3 mb-6">
+            <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
               <Input
                 placeholder="Search by title or author…"
@@ -242,51 +229,84 @@ const Library = () => {
                 className="pl-9 bg-card border-border text-foreground placeholder:text-muted-foreground/50"
               />
             </div>
-            <Select value={vibeFilter} onValueChange={setVibeFilter}>
-              <SelectTrigger className="w-full sm:w-[200px] bg-card border-border">
-                <SelectValue placeholder="All streams" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All streams</SelectItem>
-                {activeVibes.map(v => (
-                  <SelectItem key={v} value={v}>
-                    <span className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: vibeHSL[v] }} />
-                      {vibeLabels[v]}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={formatFilter} onValueChange={v => setFormatFilter(v as FormatFilter)}>
-              <SelectTrigger className="w-full sm:w-[200px] bg-card border-border">
-                <SelectValue placeholder="All formats" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All formats</SelectItem>
-                <SelectItem value="fiction">Fiction</SelectItem>
-                <SelectItem value="nonfiction">Non-fiction & Memoir</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={sortKey} onValueChange={v => setSortKey(v as SortKey)}>
-              <SelectTrigger className="w-full sm:w-[180px] bg-card border-border">
-                <ArrowUpDown className="w-3.5 h-3.5 mr-1.5 text-muted-foreground/60" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="date-desc">Newest first</SelectItem>
-                <SelectItem value="date-asc">Oldest first</SelectItem>
-                <SelectItem value="rating-desc">Highest rated</SelectItem>
-                <SelectItem value="rating-asc">Lowest rated</SelectItem>
-                <SelectItem value="title-asc">A → Z</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <Select value={year === null ? 'all' : String(year)} onValueChange={v => setParam('year', v)}>
+                <SelectTrigger aria-label="Year" className="w-full bg-card border-border">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All years</SelectItem>
+                  {years.map(y => (
+                    <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={minRating === null ? 'all' : String(minRating)} onValueChange={v => setParam('rating', v)}>
+                <SelectTrigger aria-label="Rating" className="w-full bg-card border-border">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All ratings</SelectItem>
+                  <SelectItem value="5">5 stars</SelectItem>
+                  {[4, 3, 2].map(n => (
+                    <SelectItem key={n} value={String(n)}>{n}+ stars</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={vibeFilter} onValueChange={setVibeFilter}>
+                <SelectTrigger aria-label="Stream" className="w-full bg-card border-border">
+                  <SelectValue placeholder="All streams" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All streams</SelectItem>
+                  {activeVibes.map(v => (
+                    <SelectItem key={v} value={v}>
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: vibeHSL[v] }} />
+                        {vibeLabels[v]}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={formatFilter} onValueChange={v => setFormatFilter(v as FormatFilter)}>
+                <SelectTrigger aria-label="Format" className="w-full bg-card border-border">
+                  <SelectValue placeholder="All formats" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All formats</SelectItem>
+                  <SelectItem value="fiction">Fiction</SelectItem>
+                  <SelectItem value="nonfiction">Non-fiction & Memoir</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={sortKey} onValueChange={v => setSortKey(v as SortKey)}>
+                <SelectTrigger aria-label="Sort" className="w-full col-span-2 sm:col-span-1 bg-card border-border">
+                  <ArrowUpDown className="w-3.5 h-3.5 mr-1.5 text-muted-foreground/60" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="date-desc">Newest first</SelectItem>
+                  <SelectItem value="date-asc">Oldest first</SelectItem>
+                  <SelectItem value="rating-desc">Highest rated</SelectItem>
+                  <SelectItem value="rating-asc">Lowest rated</SelectItem>
+                  <SelectItem value="title-asc">A → Z</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {/* Results count + keyboard hint */}
           <div className="w-full max-w-4xl mb-4 flex items-center justify-between">
             <p className="text-xs text-muted-foreground/60">
               {filtered.length === allBooks.length ? `${allBooks.length} books` : `${filtered.length} of ${allBooks.length} books`}
+              {hasFilters && (
+                <button
+                  onClick={clearFilters}
+                  className="ml-3 text-primary underline underline-offset-4 hover:text-primary/80 transition-colors"
+                >
+                  Clear filters
+                </button>
+              )}
             </p>
             <p className="text-xs text-muted-foreground/30 hidden sm:block">
               ↑↓ navigate · Enter to open
@@ -298,7 +318,7 @@ const Library = () => {
             {filtered.length === 0 ? (
               <div className="text-center py-16">
                 <BookOpen className="w-10 h-10 mx-auto text-muted-foreground/30 mb-3" />
-                <p className="text-muted-foreground/60 text-sm">No books match your search.</p>
+                <p className="text-muted-foreground/60 text-sm">No books match these filters.</p>
               </div>
             ) : groupedByYear ? (
               (() => {
